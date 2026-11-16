@@ -85,6 +85,27 @@ export default function Estimates() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedEstimate, setSelectedEstimate] = useState(null);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [previewZoom, setPreviewZoom] = useState(0.5);
+
+  // Auto-calculate zoom on mobile so the full A4 estimate fits vertically without scrolling
+  useEffect(() => {
+    if (!isModalOpen) return;
+    const calculateFitZoom = () => {
+      if (typeof window === 'undefined') return;
+      if (window.innerWidth < 720) {
+        // Modal header takes ~80px, modal padding ~16px
+        const availableHeight = window.innerHeight - 95;
+        // Standard Estimate A4 page is ~920px tall
+        const targetZoom = Math.min(0.5, Number((availableHeight / 950).toFixed(2)));
+        setPreviewZoom(Math.max(0.35, targetZoom));
+      } else {
+        setPreviewZoom(1);
+      }
+    };
+    calculateFitZoom();
+    window.addEventListener('resize', calculateFitZoom);
+    return () => window.removeEventListener('resize', calculateFitZoom);
+  }, [isModalOpen]);
 
   const loadData = async () => {
     setLoading(true);
@@ -182,6 +203,13 @@ export default function Estimates() {
 
   const handlePrint = (estimate) => {
     setSelectedEstimate(mergeItemNotes(estimate));
+    if (typeof window !== 'undefined' && window.innerWidth < 720) {
+      const availableHeight = window.innerHeight - 95;
+      const targetZoom = Math.min(0.5, Number((availableHeight / 950).toFixed(2)));
+      setPreviewZoom(Math.max(0.35, targetZoom));
+    } else {
+      setPreviewZoom(1);
+    }
     setIsModalOpen(true);
   };
 
@@ -282,7 +310,59 @@ export default function Estimates() {
       </div>
 
       <div className="bg-white rounded-b-3xl shadow-xl shadow-gray-200/50 border border-gray-50 overflow-hidden max-w-full">
-        <div className="overflow-x-auto max-w-full">
+        {/* Mobile View: Clean Card Layout (< 768px) */}
+        <div className="md:hidden divide-y divide-gray-100">
+          {loading ? (
+            <div className="py-12 text-center flex flex-col items-center gap-3">
+              <RefreshCw className="animate-spin text-orange-500" size={28} />
+              <span className="text-xs font-black text-indigo-500 uppercase tracking-widest">Loading Estimates...</span>
+            </div>
+          ) : filteredEstimates.length === 0 ? (
+            <div className="py-12 text-center text-indigo-500 italic text-sm">
+              No estimates found.
+            </div>
+          ) : (
+            filteredEstimates.map((item) => (
+              <div key={item._id} className="p-4 flex flex-col gap-2 bg-white">
+                <div className="flex justify-between items-center">
+                  <span className="font-bold text-xs text-orange-600 bg-orange-50 px-2 py-0.5 rounded">
+                    {item.quoteNumber}
+                  </span>
+                  <span className="text-xs text-gray-400">{formatQuoteDate(item.quoteDate)}</span>
+                </div>
+                <h3 className="font-bold text-sm text-gray-900">{item.partyName}</h3>
+                <div className="flex flex-wrap gap-2 text-xs text-gray-500">
+                  <span>Size: <strong className="text-gray-700">{item.pageSize || '-'}</strong></span>
+                  <span>•</span>
+                  <span>Qty: <strong className="text-blue-600">{item.jobQty || 0}</strong></span>
+                </div>
+                <div className="flex justify-between items-center pt-2 border-t border-gray-100 mt-1">
+                  <span className="font-bold text-sm text-blue-600">
+                    ₹ {Number(prices[item._id] ?? item.totalAmount ?? 0).toLocaleString('en-IN')}
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => openEditForm(item)}
+                      className="p-2 bg-orange-50 text-orange-600 rounded-lg text-xs font-bold"
+                      title="Edit"
+                    >
+                      <Pencil size={15} />
+                    </button>
+                    <button
+                      onClick={() => handlePrint(item)}
+                      className="px-3 py-1.5 bg-sky-50 text-sky-600 rounded-lg text-xs font-bold flex items-center gap-1"
+                    >
+                      <Printer size={14} /> Print
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        {/* Desktop View: Full Standard Table (>= 768px) */}
+        <div className="hidden md:block overflow-x-auto max-w-full">
           <table className="w-full min-w-0 text-left text-sm table-fixed">
             <thead>
               <tr className="bg-gray-50/50 text-[11px] font-black uppercase text-gray-900 tracking-[0.15em] border-b border-gray-200">
@@ -410,8 +490,45 @@ export default function Estimates() {
       {isModalOpen && selectedEstimate && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-2 sm:p-4 overflow-y-auto print-modal-overlay">
           <div className="print-modal-shell bg-white border border-gray-300 w-full max-w-full relative h-dvh sm:h-auto max-h-dvh sm:max-h-[95vh] flex flex-col shadow-none print:max-h-none print:overflow-visible print:border-0 print:shadow-none print:h-auto">
-            <div className="p-4 border-b flex justify-between items-center bg-white modal-header no-print">
-              <h2 className="text-xl font-bold text-gray-800">Quotation Preview</h2>
+            <div className="p-4 border-b flex flex-wrap gap-2 justify-between items-center bg-white modal-header no-print">
+              <div className="flex items-center gap-3">
+                <h2 className="text-xl font-bold text-gray-800">Quotation Preview</h2>
+                {/* Mobile-only Zoom Controls (< 720px) */}
+                <div className="flex items-center gap-1 min-[720px]:hidden bg-gray-100 p-1 rounded-xl">
+                  <button
+                    onClick={() => setPreviewZoom((z) => Math.max(0.3, Number((z - 0.1).toFixed(2))))}
+                    className="w-7 h-7 flex items-center justify-center bg-white rounded-lg text-sm font-bold text-gray-700 shadow-sm active:scale-95"
+                    title="Zoom Out"
+                  >
+                    -
+                  </button>
+                  <button
+                    onClick={() => {
+                      if (typeof window !== 'undefined' && window.innerWidth < 720) {
+                        const availableHeight = window.innerHeight - 95;
+                        const targetZoom = Math.min(0.5, Number((availableHeight / 950).toFixed(2)));
+                        setPreviewZoom(Math.max(0.35, targetZoom));
+                      } else {
+                        setPreviewZoom(1);
+                      }
+                    }}
+                    className="px-2 h-7 flex items-center justify-center bg-white rounded-lg text-xs font-bold text-blue-600 shadow-sm active:scale-95"
+                    title="Fit to Screen (No Scroll)"
+                  >
+                    Fit
+                  </button>
+                  <button
+                    onClick={() => setPreviewZoom((z) => Number((z + 0.1).toFixed(2)))}
+                    className="w-7 h-7 flex items-center justify-center bg-white rounded-lg text-sm font-bold text-gray-700 shadow-sm active:scale-95"
+                    title="Zoom In"
+                  >
+                    +
+                  </button>
+                  <span className="text-[11px] font-bold text-gray-500 px-1 min-w-[34px] text-center">
+                    {Math.round(previewZoom * 100)}%
+                  </span>
+                </div>
+              </div>
               <div className="flex items-center gap-3">
                 <button
                   onClick={executePrint}
@@ -425,11 +542,14 @@ export default function Estimates() {
               </div>
             </div>
 
-            <div className="p-2 sm:p-4 overflow-y-auto overflow-x-auto grow a4-page-container print:overflow-visible print:max-h-none print:h-auto print:p-0 print:grow-0" id="printable-content">
-              <div
-                id="printable-estimate"
-                className={`tax-invoice-print-page estimate-print-page bg-white w-full shadow-none${compactPrint ? ' tax-print-compact' : ''}`}
-              >
+            <div className="p-1 sm:p-4 overflow-y-auto overflow-x-auto grow a4-page-container print:overflow-visible print:max-h-none print:h-auto print:p-0 print:grow-0" id="printable-content">
+              <div className="estimate-preview-wrapper">
+                <div className="estimate-scale-container">
+                  <div
+                    id="printable-estimate"
+                    style={{ zoom: previewZoom }}
+                    className={`tax-invoice-print-page estimate-print-page bg-white w-full shadow-none${compactPrint ? ' tax-print-compact' : ''}`}
+                  >
                 <table className="tax-invoice w-full border-collapse text-black" style={{ fontSize: '11px', fontFamily: 'Arial, Helvetica, sans-serif' }}>
                   <EstimateColGroup />
                   <tbody>
@@ -522,7 +642,9 @@ export default function Estimates() {
             </div>
           </div>
         </div>
-      )}
+      </div>
     </div>
+  )}
+</div>
   );
 }

@@ -1610,16 +1610,6 @@ tr.tax-terms-bank-section {
     padding: 8px !important;
   }
 
-  .tax-invoice-print-page,
-  #printable-invoice,
-  #printable-challan,
-  #printable-estimate,
-  #printable-inner {
-    min-width: 720px;
-    width: 100%;
-    max-width: none !important;
-  }
-
   .job-card-list-table-wrap {
     -webkit-overflow-scrolling: touch;
   }
@@ -1661,6 +1651,67 @@ tr.tax-terms-bank-section {
 
   .crm-items-table input {
     font-size: 16px !important;
+  }
+}
+
+/* ================= PRINT PREVIEW MOBILE RESPONSIVE (Auto Zoom-Out & Fit to Screen) ================= */
+/* Mobile screen (< 720px): default initial zoom for print preview document */
+#printable-estimate,
+#printable-invoice,
+#printable-challan,
+#printable-inner {
+  zoom: 0.5;
+}
+
+/* Container wrapper for mobile */
+.estimate-preview-wrapper {
+  width: 100% !important;
+  height: auto !important;
+  max-width: 100% !important;
+  display: block !important;
+  overflow: visible !important;
+}
+
+.estimate-scale-container {
+  width: 720px !important;
+  min-width: 720px !important;
+  max-width: 720px !important;
+  margin: 0 auto !important;
+}
+
+/* Desktop screen (>= 720px): Lock back to 100% full natural size */
+@media (min-width: 720px) {
+  #printable-estimate,
+  #printable-invoice,
+  #printable-challan,
+  #printable-inner {
+    zoom: 1 !important;
+  }
+
+  .estimate-scale-container {
+    width: 100% !important;
+    min-width: 720px !important;
+    max-width: none !important;
+    zoom: 1 !important;
+  }
+}
+
+/* Actual Print / PDF Export: Must stay 100% full-size standard A4 format without zoom distortion */
+@media print {
+  #printable-estimate,
+  #printable-invoice,
+  #printable-challan,
+  #printable-inner {
+    zoom: 1 !important;
+  }
+
+  .estimate-preview-wrapper,
+  .estimate-scale-container {
+    width: 100% !important;
+    min-width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    zoom: 1 !important;
   }
 }
 
