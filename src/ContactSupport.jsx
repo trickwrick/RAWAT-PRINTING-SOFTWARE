@@ -46,9 +46,9 @@ const ContactSupport = () => (
         </p>
 
         <p className="text-sm text-gray-500 leading-relaxed">
-        This software is designed and developed by Trickwrick Infotech Private Limited.
-        <br></br> 
-        © Copyright {new Date().getFullYear()} printosync. All Right Reserved
+          This software is designed and developed by Trickwrick Infotech Private Limited.
+          <br></br>
+          © Copyright {new Date().getFullYear()} printosync. All Right Reserved
         </p>
       </div>
     </div>
@@ -59,7 +59,7 @@ const ContactSupport = () => (
       <div className="inline-flex flex-col gap-2 w-fit max-w-full">
         <div className="flex flex-row items-center gap-3 bg-gray-50 px-4 py-2.5 rounded-xl border border-gray-100">
           <span className="text-sm font-semibold text-gray-600 whitespace-nowrap">Software Activated/Purchased On:</span>
-          <span className="text-sm font-bold text-gray-900 whitespace-nowrap shrink-0">01 July 2026</span>
+          <span className="text-sm font-bold text-gray-900 whitespace-nowrap shrink-0">1 Sep 2026</span>
         </div>
         <div className="flex flex-row items-center gap-3 bg-gray-50 px-4 py-2.5 rounded-xl border border-gray-100">
           <span className="text-sm font-semibold text-gray-600 whitespace-nowrap">Subscription Type:</span>
